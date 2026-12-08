@@ -6,7 +6,7 @@
   "version": "1.10.1",
   "websiteUrl": "https://fundingdata.com/agents",
   "repository": {
-    "url": "https://github.com/ardakutsal/fundingdata-mcp",
+    "url": "https://github.com/foresmedia/fundingdata-mcp",
     "source": "github"
   },
   "remotes": [
