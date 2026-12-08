@@ -3,9 +3,9 @@
 - **Server:** `https://fundingdata.com/mcp` (remote, Streamable HTTP)
 - **MCP Registry name:** `com.fundingdata/mcp` ([server.json](server.json))
 - **Docs:** https://fundingdata.com/docs/mcp · REST API: https://fundingdata.com/docs · OpenAPI: https://fundingdata.com/openapi.json
-- **Support:** https://fundingdata.com/support
+- **Support:** https://fundingdata.com/support · Terms: https://fundingdata.com/terms
 
-The server is hosted by FundingData; this repository holds its documentation and registry entry, not server code. The text below is https://fundingdata.com/docs/mcp.md as of 8 December 2026; the live page is the current version.
+The server is hosted by FundingData; this repository holds its documentation and registry entry, not server code. The text below is https://fundingdata.com/docs/mcp.md as of 8 December 2026, 11:35 UTC; the live page is the current version.
 
 
 FundingData runs a remote [Model Context Protocol](https://modelcontextprotocol.io) server. An MCP client (Claude, Cursor, VS Code, your own agent) connects to it and calls the tools below; the answers are the same cited records as the REST API, sized for a model's context.
@@ -34,6 +34,13 @@ claude mcp add --transport http fundingdata https://fundingdata.com/mcp --header
 ```
 
 Without a key: `claude mcp add --transport http fundingdata https://fundingdata.com/mcp`, then run `/mcp` in Claude Code and choose **Authenticate**.
+
+Plugin: six FundingData skills (investor shortlist, competitor funding map, funding claim check, company funding history, weekly digest, fund filings watch) with this server, from [foresmedia/fundingdata-skills](https://github.com/foresmedia/fundingdata-skills):
+
+```
+/plugin marketplace add foresmedia/fundingdata-skills
+/plugin install fundingdata@fundingdata-skills
+```
 
 ### Claude Desktop
 
