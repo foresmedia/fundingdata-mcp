@@ -3,11 +3,12 @@
   "name": "com.fundingdata/mcp",
   "title": "FundingData",
   "description": "Startup funding rounds, companies and investors worldwide; every record carries its sources.",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "websiteUrl": "https://fundingdata.com/agents",
   "repository": {
     "url": "https://github.com/foresmedia/fundingdata-mcp",
-    "source": "github"
+    "source": "github",
+    "id": "1482413866"
   },
   "remotes": [
     {

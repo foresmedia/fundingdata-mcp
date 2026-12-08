@@ -5,14 +5,14 @@
 - **Docs:** https://fundingdata.com/docs/mcp · REST API: https://fundingdata.com/docs · OpenAPI: https://fundingdata.com/openapi.json
 - **Support:** https://fundingdata.com/support
 
-The server is hosted by FundingData; this repository holds its documentation and registry entry, not server code. The text below is https://fundingdata.com/docs/mcp.md as of 3 December 2026; the live page is the current version.
+The server is hosted by FundingData; this repository holds its documentation and registry entry, not server code. The text below is https://fundingdata.com/docs/mcp.md as of 8 December 2026; the live page is the current version.
 
 
 FundingData runs a remote [Model Context Protocol](https://modelcontextprotocol.io) server. An MCP client (Claude, Cursor, VS Code, your own agent) connects to it and calls the tools below; the answers are the same cited records as the REST API, sized for a model's context.
 
 - **Endpoint:** `POST https://fundingdata.com/mcp` — Streamable HTTP, JSON-RPC 2.0, stateless (no session id; `GET`/`DELETE` answer 405).
 - **Protocol versions:** 2025-06-18, 2025-03-26, 2024-11-05 (negotiated in `initialize`; default 2025-06-18).
-- **Methods:** `initialize`, `tools/list`, `tools/call`, `ping`, `server/discover`.
+- **Methods:** `initialize`, `tools/list`, `tools/call`, `ping`. `server/discover` (the probe of the stateless 2026-07-28 revision) is answered 400: start with `initialize`.
 
 ## Key or OAuth
 
@@ -60,7 +60,7 @@ Without a key: `claude mcp add --transport http fundingdata https://fundingdata.
 { "mcpServers": { "fundingdata": { "url": "https://fundingdata.com/mcp", "headers": { "Authorization": "Bearer fdk_YOUR_KEY" } } } }
 ```
 
-Leave out `headers` to sign in with OAuth instead. Install link (OAuth): [cursor://anysphere.cursor-deeplink/mcp/install?name=fundingdata&config=eyJ1cmwiOiJodHRwczovL2Z1bmRpbmdkYXRhLmNvbS9tY3AifQ==](cursor://anysphere.cursor-deeplink/mcp/install?name=fundingdata&config=eyJ1cmwiOiJodHRwczovL2Z1bmRpbmdkYXRhLmNvbS9tY3AifQ==)
+Leave out `headers` to sign in with OAuth instead. Install link (OAuth): [https://cursor.com/install-mcp?name=fundingdata&config=eyJ1cmwiOiJodHRwczovL2Z1bmRpbmdkYXRhLmNvbS9tY3AifQ==](https://cursor.com/install-mcp?name=fundingdata&config=eyJ1cmwiOiJodHRwczovL2Z1bmRpbmdkYXRhLmNvbS9tY3AifQ==)
 
 ### VS Code
 
@@ -78,7 +78,7 @@ Leave out `headers` to sign in with OAuth instead. Install link (OAuth): [cursor
 ### Any client / curl
 
 ```bash
-curl -s -X POST https://fundingdata.com/mcp -H "Authorization: Bearer $FUNDINGDATA_KEY" -H "Content-Type: application/json" \
+curl -s -X POST https://fundingdata.com/mcp -H "Authorization: Bearer $FUNDINGDATA_API_KEY" -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"resolve","arguments":{"name":"mistral"}}}'
 ```
 
@@ -99,20 +99,21 @@ With a key or token, `tools/list` returns only the tools your plan can call; wit
 | `rounds_search` | Search funding rounds | Search startup funding rounds worldwide, newest first. | fields, sector, stage, includeEstimated, geo, period, investor, … | every plan |
 | `round` | One round with its evidence | One funding round by id (id on any rounds_search row) with its evidence[]: the source the fields were read from (role extracted_from, with the fields it backs), other sources of the same round (corroborates), field checks against a page (verification), and corrections[]. | **id**, fields | every plan |
 | `investors_search` | Search investors | List investing firms, ranked by capital deployed in joined rounds (sort=deployed), deal count (deals) or the latest deal (recent); q filters by name. | q, sort, limit, offset | every plan |
-| `events_search` | Acquisitions, IPOs, fund closes, grants | Capital events other than rounds: acquisitions (incl. SEC 8-K), IPOs (S-1/F-1 → 424B4, data.stage), fund closes (a VC/PE firm's fund) and public grants. | **type**, geo, company, dateFrom, dateTo, limit, offset | every plan |
+| `events_search` | Acquisitions, IPOs, fund closes, fund filings, grants | Capital events other than rounds: acquisitions (incl. SEC 8-K), IPOs (S-1/F-1 → 424B4, data.stage), fund closes reported in the press (fund_close: a VC/PE firm's fund), SEC Form D filings of venture capital funds (fund_filing: fundSizeUSD is the total offering on the filing and amountSoldUSD what was sold so far; a filing, not a close) and public grants. | **type**, geo, company, dateFrom, dateTo, limit, offset | every plan |
 
 ## Recipes
 
 - **A name from a user:** `resolve {name}` → take `best` (or ask when `ambiguous`) → `company {name}` / `investor {name}`, or `company {id}` with a `companyId` from a round row.
 - **A filtered list:** pick `sector` / `stage` / `geo` values from the enums in the tool schema → `rounds_search` with `fields` for compact rows (startup equity by default; `instrument: "all"` for every instrument) → page with `offset: nextOffset`.
 - **What backs a figure:** `round {id}` → `evidence[]`: the source the fields were read from (`role: extracted_from`, with `fields`), other sources of the same round, field checks; `corrections[]`.
-- **Acquisitions, IPOs, fund closes, grants:** `events_search {type}`.
+- **Acquisitions, IPOs, fund closes, SEC Form D fund filings, grants:** `events_search {type}` (`fund_filing` is a Form D of a venture capital fund: an offering and the amount sold so far, not a close).
 - **Totals:** REST `GET /v1/stats?geo=&period=` (not an MCP tool since 2026-11-26).
 - **Older tool names** (`funding_rounds`, `dossier`, `ecosystem_stats`, …) keep working until 2027-01-25 with a deprecated note naming the replacement.
 
 ## Limits
 
-- List tools return at most 100 rows a call (`limit` above 100 is clamped and the answer's `warnings` say so); nested lists longer than that are cut with a `…Truncated` note giving the total.
+- Rows a call on list tools, by plan: Free 25, Pro 100, API 100. A `limit` above the plan's cap is clamped; the answer's `warnings` say so and `planLimit.rows` gives the cap. Nested lists longer than that are cut with a `…Truncated` note giving the total.
+- Daily request cap per account, all of its keys together: Free 100, Pro 1,000, API 10,000; resets 00:00 UTC (HTTP 429 `daily_key_limit`).
 - `company` and `investor` answer compactly by default (short round rows, 10 portfolio rows, no `byQuarter`); `fields` or `include: "full"` returns more.
 - Arguments are checked against the tool's `inputSchema` before the call runs. A wrong type, a value outside an enum or a missing required argument comes back as `isError: true` with `problems[]`; an argument the tool does not take is ignored and listed in `warnings`.
 - Records returned count against the plan's monthly records, as on REST. The burst limit is the API's: 400 requests per 10 s per API key (an OAuth token counts on the key or account it was issued for).
